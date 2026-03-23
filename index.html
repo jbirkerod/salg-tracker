@@ -1,93 +1,332 @@
 <!DOCTYPE html>
-<html>
+<html lang="da">
 <head>
-  <title>Salg Tracker</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salg Tracker Pro</title>
   <style>
+    :root {
+      --verisure-red: #e30613;
+      --verisure-red-dark: #b80510;
+      --verisure-white: #ffffff;
+      --bg: #111111;
+      --card-bg: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.12);
+      --text-muted: rgba(255, 255, 255, 0.7);
+      --success: #3ddc84;
+      --warning: #ffcc00;
+      --danger: #ff5c5c;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: Arial;
-      background: #111;
-      color: white;
-      text-align: center;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top right, #2a0c0f, #111111 45%),
+        linear-gradient(180deg, #181818, #0d0d0d);
+      color: var(--verisure-white);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
     }
 
-    .container {
-      max-width: 400px;
-      margin: auto;
-      margin-top: 50px;
+    .main-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      padding: 28px;
+      border-radius: 26px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+      width: 100%;
+      max-width: 760px;
     }
 
-    .row {
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      height: 46px;
+      width: auto;
+      object-fit: contain;
+      background: white;
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    #agents {
+      display: grid;
+      gap: 14px;
+    }
+
+    .agent-row {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 16px;
+      transition: all 0.25s ease;
+    }
+
+    .top-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .agent-name {
+      font-weight: 700;
+      font-size: 1.08rem;
+    }
+
+    .goal-pill {
+      background: rgba(227, 6, 19, 0.16);
+      color: #ffd7da;
+      border: 1px solid rgba(227, 6, 19, 0.35);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .middle-line {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .progress-wrap {
+      width: 100%;
+    }
+
+    .progress-text {
       display: flex;
       justify-content: space-between;
-      margin: 10px 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--verisure-red), #ff6b75);
+      transition: width 0.35s ease;
+      box-shadow: 0 0 12px rgba(227, 6, 19, 0.35);
     }
 
     input {
-      width: 80px;
-      padding: 8px;
+      width: 88px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: white;
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+      outline: none;
+      font-size: 1rem;
     }
 
     button {
-      background: green;
+      background: linear-gradient(135deg, var(--verisure-red), var(--verisure-red-dark));
       color: white;
       border: none;
-      padding: 8px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 700;
       cursor: pointer;
+      min-width: 84px;
+    }
+
+    #status {
+      margin-top: 20px;
+      min-height: 24px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    @media (max-width: 640px) {
+      .main-card { padding: 20px; }
+      .middle-line { grid-template-columns: 1fr; }
+      input, button { width: 100%; }
     }
   </style>
 </head>
 <body>
 
-<h1>Salg Tracker</h1>
+  <div class="main-card">
+    <div class="header">
+      <img
+        class="logo"
+        src="https://d2pc6md4ebmkju.cloudfront.net/web-img/verisure_logo_red_rgb+1.png"
+        alt="Verisure logo"
+      />
+      <div class="title-wrap">
+        <h1>Salg Tracker Pro</h1>
+        <div class="subtitle">Følg agenternes salg og se hvor tæt de er på målet</div>
+      </div>
+    </div>
 
-<div class="container" id="agents"></div>
+    <div id="agents"></div>
+    <p id="status"></p>
+  </div>
 
-<p id="status"></p>
+  <script>
+    const scriptURL = "PASTE_DIT_APPS_SCRIPT_LINK_HER";
+    let agents = [];
 
-<script>
-const scriptURL = "PASTE_DIT_APPS_SCRIPT_LINK_HER";
+    async function loadAgents() {
+      const status = document.getElementById("status");
+      status.innerText = "Indlæser...";
 
-// 🔥 DINE AGENTER HER
-const agents = ["Nick", "Oscar", "Onur", "Hjalte", "Mads", "Victor"];
+      try {
+        const response = await fetch(scriptURL);
+        const data = await response.json();
 
-const container = document.getElementById("agents");
+        agents = data;
+        renderAgents();
+        status.innerText = "";
+      } catch (error) {
+        status.innerText = "❌ Kunne ikke hente data fra Google Sheet";
+        status.style.color = "var(--danger)";
+      }
+    }
 
-// Lav UI
-agents.forEach(name => {
-  const div = document.createElement("div");
-  div.className = "row";
+    function renderAgents() {
+      const container = document.getElementById("agents");
+      container.innerHTML = "";
 
-  div.innerHTML = `
-    <span>${name}</span>
-    <input type="number" id="input-${name}" placeholder="0">
-    <button onclick="sendData('${name}')">Send</button>
-  `;
+      agents.forEach((agent) => {
+        const percent = Math.min(agent.percent || 0, 100);
 
-  container.appendChild(div);
-});
+        const div = document.createElement("div");
+        div.className = "agent-row";
+        div.innerHTML = `
+          <div class="top-line">
+            <span class="agent-name">${agent.name}</span>
+            <span class="goal-pill">Mål: ${agent.goal}</span>
+          </div>
 
-function sendData(name) {
-  const input = document.getElementById("input-" + name);
-  const salg = input.value;
+          <div class="middle-line">
+            <div class="progress-wrap">
+              <div class="progress-text" id="text-${agent.name}">
+                <span>Nuværende: <strong>${agent.current}</strong></span>
+                <span>${percent}%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" id="progress-${agent.name}" style="width:${percent}%"></div>
+              </div>
+            </div>
 
-  if (!salg) {
-    document.getElementById("status").innerText = "⚠️ Indtast antal";
-    return;
-  }
+            <input
+              type="number"
+              id="input-${agent.name}"
+              placeholder="Antal"
+              inputmode="numeric"
+              min="1"
+            />
 
-  fetch(scriptURL, {
-    method: "POST",
-    body: JSON.stringify({ navn: name, salg })
-  })
-  .then(() => {
-    document.getElementById("status").innerText = `✅ ${name} gemt!`;
-    input.value = "";
-  })
-  .catch(() => {
-    document.getElementById("status").innerText = "❌ Fejl!";
-  });
-}
-</script>
+            <button onclick="sendData('${agent.name}', this)">Gem</button>
+          </div>
+        `;
 
+        container.appendChild(div);
+      });
+    }
+
+    async function sendData(name, btn) {
+      const input = document.getElementById("input-" + name);
+      const salg = parseInt(input.value, 10);
+
+      if (!salg || salg < 1) {
+        showStatus("⚠️ Husk at indtaste et gyldigt antal", "var(--warning)");
+        return;
+      }
+
+      const originalText = btn.innerText;
+      btn.innerText = "⏳";
+      btn.disabled = true;
+      btn.style.opacity = "0.7";
+
+      try {
+        const response = await fetch(scriptURL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify({ navn: name, salg })
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+          throw new Error(result.message || "Ukendt fejl");
+        }
+
+        const agent = agents.find(a => a.name === name);
+        agent.current = result.current;
+        agent.percent = result.percent;
+        agent.goal = result.goal;
+
+        document.getElementById("text-" + name).innerHTML = `
+          <span>Nuværende: <strong>${result.current}</strong></span>
+          <span>${result.percent}%</span>
+        `;
+
+        document.getElementById("progress-" + name).style.width = `${Math.min(result.percent, 100)}%`;
+
+        input.value = "";
+        showStatus(`✅ ${name}: ${salg} salg gemt`, "var(--success)");
+
+      } catch (error) {
+        showStatus("❌ " + error.message, "var(--danger)");
+      } finally {
+        btn.innerText = originalText;
+        btn.disabled = false;
+        btn.style.opacity = "1";
+      }
+    }
+
+    function showStatus(msg, color) {
+      const status = document.getElementById("status");
+      status.innerText = msg;
+      status.style.color = color;
+    }
+
+    loadAgents();
+  </script>
 </body>
 </html>
