@@ -136,6 +136,7 @@
       font-size: 0.85rem;
       color: var(--text-muted);
       margin-bottom: 6px;
+      gap: 12px;
     }
 
     .progress-bar {
@@ -181,12 +182,6 @@
       font-weight: 700;
       cursor: pointer;
       min-width: 84px;
-      transition: all 0.2s ease;
-    }
-
-    button:hover {
-      transform: scale(1.04);
-      box-shadow: 0 0 16px rgba(227, 6, 19, 0.35);
     }
 
     button:disabled {
@@ -227,16 +222,17 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getFirestore,
+      collection,
       doc,
       setDoc,
       updateDoc,
       increment,
       onSnapshot,
-      collection
-    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAGthcjKz4xI5YY9ccDlhnvAPzp8HOTR0g",
@@ -248,30 +244,26 @@
       measurementId: "G-G93HQ3WCR1"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    const defaultAgents = [
-      { id: "Nick", name: "Nick", goal: 5, current: 0, order: 1 },
-      { id: "Oscar", name: "Oscar", goal: 4, current: 0, order: 2 },
-      { id: "Onur", name: "Onur", goal: 3, current: 0, order: 3 },
-      { id: "Hjalte", name: "Hjalte", goal: 4, current: 0, order: 4 },
-      { id: "Mads", name: "Mads", goal: 3, current: 0, order: 5 },
-      { id: "Victor", name: "Victor", goal: 6, current: 0, order: 6 }
+    const initialAgents = [
+      { name: "Nick", goal: 5, current: 0 },
+      { name: "Oscar", goal: 4, current: 0 },
+      { name: "Onur", goal: 3, current: 0 },
+      { name: "Hjalte", goal: 4, current: 0 },
+      { name: "Mads", goal: 3, current: 0 },
+      { name: "Victor", goal: 6, current: 0 }
     ];
 
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const agentsRef = collection(db, "agents");
     const container = document.getElementById("agents");
-    const status = document.getElementById("status");
 
-    function showStatus(msg, color) {
-      status.innerText = msg;
-      status.style.color = color;
-    }
+    async function seedAgentsIfNeeded() {
+      const snapshot = await getDocs(agentsRef);
+      if (!snapshot.empty) return;
 
-    async function seedAgents() {
-      for (const agent of defaultAgents) {
-        const ref = doc(db, "agents", agent.id);
-        await setDoc(ref, agent, { merge: true });
+      for (const agent of initialAgents) {
+        await setDoc(doc(db, "agents", agent.name), agent);
       }
     }
 
@@ -279,11 +271,13 @@
       container.innerHTML = "";
 
       agents
-        .sort((a, b) => (a.order || 999) - (b.order || 999))
+        .sort((a, b) => a.name.localeCompare(b.name, "da"))
         .forEach((agent) => {
-          const current = Number(agent.current || 0);
-          const goal = Number(agent.goal || 0);
-          const percent = goal > 0 ? Math.min(Math.round((current / goal) * 100), 100) : 0;
+          const percent = agent.goal > 0
+            ? Math.min(Math.round((agent.current / agent.goal) * 100), 100)
+            : 0;
+
+          const remaining = Math.max(agent.goal - agent.current, 0);
 
           const div = document.createElement("div");
           div.className = "agent-row";
@@ -291,14 +285,14 @@
           div.innerHTML = `
             <div class="top-line">
               <span class="agent-name">${agent.name}</span>
-              <span class="goal-pill">Mål: ${goal}</span>
+              <span class="goal-pill">Mål: ${agent.goal}</span>
             </div>
 
             <div class="middle-line">
               <div class="progress-wrap">
                 <div class="progress-text">
-                  <span>Nuværende: <strong>${current}</strong></span>
-                  <span>${percent}%</span>
+                  <span>Nuværende: <strong>${agent.current}</strong></span>
+                  <span>${percent}% · Mangler ${remaining}</span>
                 </div>
                 <div class="progress-bar">
                   <div class="progress-fill" style="width:${percent}%"></div>
@@ -307,26 +301,25 @@
 
               <input
                 type="number"
-                id="input-${agent.id}"
+                id="input-${agent.name}"
                 placeholder="Antal"
                 inputmode="numeric"
                 min="1"
               />
 
-              <button data-agent="${agent.id}">Gem</button>
+              <button data-name="${agent.name}">Gem</button>
             </div>
           `;
 
+          const button = div.querySelector("button");
+          button.addEventListener("click", () => sendData(agent.name, button));
+
           container.appendChild(div);
         });
-
-      container.querySelectorAll("button[data-agent]").forEach((btn) => {
-        btn.addEventListener("click", () => sendData(btn.dataset.agent, btn));
-      });
     }
 
-    async function sendData(agentId, btn) {
-      const input = document.getElementById(`input-${agentId}`);
+    async function sendData(name, btn) {
+      const input = document.getElementById(`input-${name}`);
       const salg = parseInt(input.value, 10);
 
       if (!salg || salg < 1) {
@@ -339,42 +332,46 @@
       btn.disabled = true;
 
       try {
-        const ref = doc(db, "agents", agentId);
-        await updateDoc(ref, {
+        await updateDoc(doc(db, "agents", name), {
           current: increment(salg)
         });
 
         input.value = "";
-        showStatus(`✅ ${agentId}: ${salg} salg gemt`, "var(--success)");
+        showStatus(`✅ ${name}: ${salg} salg gemt`, "var(--success)");
       } catch (error) {
         console.error(error);
-        showStatus("❌ Kunne ikke gemme i Firebase", "var(--danger)");
+        showStatus("❌ Fejl ved gemning i Firebase", "var(--danger)");
       } finally {
         btn.innerText = originalText;
         btn.disabled = false;
       }
     }
 
-    async function init() {
-      try {
-        showStatus("Indlæser...", "var(--text-muted)");
-        await seedAgents();
+    function showStatus(msg, color) {
+      const status = document.getElementById("status");
+      status.innerText = msg;
+      status.style.color = color;
+    }
 
-        onSnapshot(collection(db, "agents"), (snapshot) => {
-          const agents = snapshot.docs.map((docSnap) => docSnap.data());
+    async function start() {
+      try {
+        await seedAgentsIfNeeded();
+
+        onSnapshot(agentsRef, (snapshot) => {
+          const agents = snapshot.docs.map((d) => d.data());
           renderAgents(agents);
-          showStatus("", "var(--text-muted)");
         }, (error) => {
           console.error(error);
           showStatus("❌ Kunne ikke hente live data", "var(--danger)");
         });
+
       } catch (error) {
         console.error(error);
-        showStatus("❌ Fejl ved opstart", "var(--danger)");
+        showStatus("❌ Firebase kunne ikke starte", "var(--danger)");
       }
     }
 
-    init();
+    start();
   </script>
 </body>
 </html>
