@@ -228,10 +228,9 @@
       collection,
       doc,
       setDoc,
-      updateDoc,
-      increment,
       onSnapshot,
-      getDocs
+      getDocs,
+      runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -302,9 +301,9 @@
               <input
                 type="number"
                 id="input-${agent.name}"
-                placeholder="Antal"
+                placeholder="+ / -"
                 inputmode="numeric"
-                min="1"
+                step="1"
               />
 
               <button data-name="${agent.name}">Gem</button>
@@ -320,10 +319,10 @@
 
     async function sendData(name, btn) {
       const input = document.getElementById(`input-${name}`);
-      const salg = parseInt(input.value, 10);
+      const change = parseInt(input.value, 10);
 
-      if (!salg || salg < 1) {
-        showStatus("⚠️ Husk at indtaste et gyldigt antal", "var(--warning)");
+      if (!Number.isInteger(change) || change === 0) {
+        showStatus("⚠️ Indtast et gyldigt tal, fx 1 eller -1", "var(--warning)");
         return;
       }
 
@@ -332,12 +331,29 @@
       btn.disabled = true;
 
       try {
-        await updateDoc(doc(db, "agents", name), {
-          current: increment(salg)
+        const agentRef = doc(db, "agents", name);
+
+        await runTransaction(db, async (transaction) => {
+          const snap = await transaction.get(agentRef);
+
+          if (!snap.exists()) {
+            throw new Error("Agent ikke fundet");
+          }
+
+          const data = snap.data();
+          const current = Number(data.current) || 0;
+          const newValue = Math.max(current + change, 0);
+
+          transaction.update(agentRef, { current: newValue });
         });
 
         input.value = "";
-        showStatus(`✅ ${name}: ${salg} salg gemt`, "var(--success)");
+
+        if (change > 0) {
+          showStatus(`✅ ${name}: +${change} salg gemt`, "var(--success)");
+        } else {
+          showStatus(`✅ ${name}: ${change} salg gemt`, "var(--success)");
+        }
       } catch (error) {
         console.error(error);
         showStatus("❌ Fejl ved gemning i Firebase", "var(--danger)");
@@ -357,14 +373,17 @@
       try {
         await seedAgentsIfNeeded();
 
-        onSnapshot(agentsRef, (snapshot) => {
-          const agents = snapshot.docs.map((d) => d.data());
-          renderAgents(agents);
-        }, (error) => {
-          console.error(error);
-          showStatus("❌ Kunne ikke hente live data", "var(--danger)");
-        });
-
+        onSnapshot(
+          agentsRef,
+          (snapshot) => {
+            const agents = snapshot.docs.map((d) => d.data());
+            renderAgents(agents);
+          },
+          (error) => {
+            console.error(error);
+            showStatus("❌ Kunne ikke hente live data", "var(--danger)");
+          }
+        );
       } catch (error) {
         console.error(error);
         showStatus("❌ Firebase kunne ikke starte", "var(--danger)");
