@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Salg Tracker</title>
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      background: #111;
+      color: white;
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px;
+      font-size: 16px;
+    }
+    button {
+      background: green;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Salg Tracker</h1>
+
+<input type="text" id="navn" placeholder="Navn">
+<input type="number" id="salg" placeholder="Antal salg">
+
+<br>
+
+<button onclick="sendData()">Send</button>
+
+<p id="status"></p>
+
+<script>
+const scriptURL = "PASTE_DIT_APPS_SCRIPT_LINK_HER";
+
+function sendData() {
+  const navn = document.getElementById("navn").value;
+  const salg = document.getElementById("salg").value;
+
+  fetch(scriptURL, {
+    method: "POST",
+    body: JSON.stringify({ navn, salg })
+  })
+  .then(res => {
+    document.getElementById("status").innerText = "✅ Gemt!";
+  })
+  .catch(err => {
+    document.getElementById("status").innerText = "❌ Fejl!";
+  });
+}
+</script>
+
+</body>
+</html>
