@@ -88,6 +88,13 @@
       transition: all 0.25s ease;
     }
 
+    .agent-row:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(227, 6, 19, 0.35);
+      box-shadow: 0 8px 24px rgba(227, 6, 19, 0.12);
+    }
+
     .top-line {
       display: flex;
       align-items: center;
@@ -160,6 +167,11 @@
       font-size: 1rem;
     }
 
+    input:focus {
+      border-color: rgba(227, 6, 19, 0.65);
+      box-shadow: 0 0 0 3px rgba(227, 6, 19, 0.15);
+    }
+
     button {
       background: linear-gradient(135deg, var(--verisure-red), var(--verisure-red-dark));
       color: white;
@@ -169,6 +181,17 @@
       font-weight: 700;
       cursor: pointer;
       min-width: 84px;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      transform: scale(1.04);
+      box-shadow: 0 0 16px rgba(227, 6, 19, 0.35);
+    }
+
+    button:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
     }
 
     #status {
@@ -186,7 +209,6 @@
   </style>
 </head>
 <body>
-
   <div class="main-card">
     <div class="header">
       <img
@@ -204,71 +226,107 @@
     <p id="status"></p>
   </div>
 
-  <script>
-    const scriptURL = "PASTE_DIT_APPS_SCRIPT_LINK_HER";
-    let agents = [];
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      updateDoc,
+      increment,
+      onSnapshot,
+      collection
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-    async function loadAgents() {
-      const status = document.getElementById("status");
-      status.innerText = "Indlæser...";
+    const firebaseConfig = {
+      apiKey: "AIzaSyAGthcjKz4xI5YY9ccDlhnvAPzp8HOTR0g",
+      authDomain: "salg-tracker.firebaseapp.com",
+      projectId: "salg-tracker",
+      storageBucket: "salg-tracker.firebasestorage.app",
+      messagingSenderId: "75034346538",
+      appId: "1:75034346538:web:1c5cbffe9bbfd00be0ef53",
+      measurementId: "G-G93HQ3WCR1"
+    };
 
-      try {
-        const response = await fetch(scriptURL);
-        const data = await response.json();
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
-        agents = data;
-        renderAgents();
-        status.innerText = "";
-      } catch (error) {
-        status.innerText = "❌ Kunne ikke hente data fra Google Sheet";
-        status.style.color = "var(--danger)";
+    const defaultAgents = [
+      { id: "Nick", name: "Nick", goal: 5, current: 0, order: 1 },
+      { id: "Oscar", name: "Oscar", goal: 4, current: 0, order: 2 },
+      { id: "Onur", name: "Onur", goal: 3, current: 0, order: 3 },
+      { id: "Hjalte", name: "Hjalte", goal: 4, current: 0, order: 4 },
+      { id: "Mads", name: "Mads", goal: 3, current: 0, order: 5 },
+      { id: "Victor", name: "Victor", goal: 6, current: 0, order: 6 }
+    ];
+
+    const container = document.getElementById("agents");
+    const status = document.getElementById("status");
+
+    function showStatus(msg, color) {
+      status.innerText = msg;
+      status.style.color = color;
+    }
+
+    async function seedAgents() {
+      for (const agent of defaultAgents) {
+        const ref = doc(db, "agents", agent.id);
+        await setDoc(ref, agent, { merge: true });
       }
     }
 
-    function renderAgents() {
-      const container = document.getElementById("agents");
+    function renderAgents(agents) {
       container.innerHTML = "";
 
-      agents.forEach((agent) => {
-        const percent = Math.min(agent.percent || 0, 100);
+      agents
+        .sort((a, b) => (a.order || 999) - (b.order || 999))
+        .forEach((agent) => {
+          const current = Number(agent.current || 0);
+          const goal = Number(agent.goal || 0);
+          const percent = goal > 0 ? Math.min(Math.round((current / goal) * 100), 100) : 0;
 
-        const div = document.createElement("div");
-        div.className = "agent-row";
-        div.innerHTML = `
-          <div class="top-line">
-            <span class="agent-name">${agent.name}</span>
-            <span class="goal-pill">Mål: ${agent.goal}</span>
-          </div>
+          const div = document.createElement("div");
+          div.className = "agent-row";
 
-          <div class="middle-line">
-            <div class="progress-wrap">
-              <div class="progress-text" id="text-${agent.name}">
-                <span>Nuværende: <strong>${agent.current}</strong></span>
-                <span>${percent}%</span>
-              </div>
-              <div class="progress-bar">
-                <div class="progress-fill" id="progress-${agent.name}" style="width:${percent}%"></div>
-              </div>
+          div.innerHTML = `
+            <div class="top-line">
+              <span class="agent-name">${agent.name}</span>
+              <span class="goal-pill">Mål: ${goal}</span>
             </div>
 
-            <input
-              type="number"
-              id="input-${agent.name}"
-              placeholder="Antal"
-              inputmode="numeric"
-              min="1"
-            />
+            <div class="middle-line">
+              <div class="progress-wrap">
+                <div class="progress-text">
+                  <span>Nuværende: <strong>${current}</strong></span>
+                  <span>${percent}%</span>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill" style="width:${percent}%"></div>
+                </div>
+              </div>
 
-            <button onclick="sendData('${agent.name}', this)">Gem</button>
-          </div>
-        `;
+              <input
+                type="number"
+                id="input-${agent.id}"
+                placeholder="Antal"
+                inputmode="numeric"
+                min="1"
+              />
 
-        container.appendChild(div);
+              <button data-agent="${agent.id}">Gem</button>
+            </div>
+          `;
+
+          container.appendChild(div);
+        });
+
+      container.querySelectorAll("button[data-agent]").forEach((btn) => {
+        btn.addEventListener("click", () => sendData(btn.dataset.agent, btn));
       });
     }
 
-    async function sendData(name, btn) {
-      const input = document.getElementById("input-" + name);
+    async function sendData(agentId, btn) {
+      const input = document.getElementById(`input-${agentId}`);
       const salg = parseInt(input.value, 10);
 
       if (!salg || salg < 1) {
@@ -279,54 +337,44 @@
       const originalText = btn.innerText;
       btn.innerText = "⏳";
       btn.disabled = true;
-      btn.style.opacity = "0.7";
 
       try {
-        const response = await fetch(scriptURL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-          },
-          body: JSON.stringify({ navn: name, salg })
+        const ref = doc(db, "agents", agentId);
+        await updateDoc(ref, {
+          current: increment(salg)
         });
 
-        const result = await response.json();
-
-        if (!result.success) {
-          throw new Error(result.message || "Ukendt fejl");
-        }
-
-        const agent = agents.find(a => a.name === name);
-        agent.current = result.current;
-        agent.percent = result.percent;
-        agent.goal = result.goal;
-
-        document.getElementById("text-" + name).innerHTML = `
-          <span>Nuværende: <strong>${result.current}</strong></span>
-          <span>${result.percent}%</span>
-        `;
-
-        document.getElementById("progress-" + name).style.width = `${Math.min(result.percent, 100)}%`;
-
         input.value = "";
-        showStatus(`✅ ${name}: ${salg} salg gemt`, "var(--success)");
-
+        showStatus(`✅ ${agentId}: ${salg} salg gemt`, "var(--success)");
       } catch (error) {
-        showStatus("❌ " + error.message, "var(--danger)");
+        console.error(error);
+        showStatus("❌ Kunne ikke gemme i Firebase", "var(--danger)");
       } finally {
         btn.innerText = originalText;
         btn.disabled = false;
-        btn.style.opacity = "1";
       }
     }
 
-    function showStatus(msg, color) {
-      const status = document.getElementById("status");
-      status.innerText = msg;
-      status.style.color = color;
+    async function init() {
+      try {
+        showStatus("Indlæser...", "var(--text-muted)");
+        await seedAgents();
+
+        onSnapshot(collection(db, "agents"), (snapshot) => {
+          const agents = snapshot.docs.map((docSnap) => docSnap.data());
+          renderAgents(agents);
+          showStatus("", "var(--text-muted)");
+        }, (error) => {
+          console.error(error);
+          showStatus("❌ Kunne ikke hente live data", "var(--danger)");
+        });
+      } catch (error) {
+        console.error(error);
+        showStatus("❌ Fejl ved opstart", "var(--danger)");
+      }
     }
 
-    loadAgents();
+    init();
   </script>
 </body>
 </html>
