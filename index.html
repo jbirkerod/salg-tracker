@@ -5,19 +5,33 @@
   <style>
     body {
       font-family: Arial;
-      text-align: center;
       background: #111;
       color: white;
+      text-align: center;
     }
-    input, button {
-      padding: 10px;
-      margin: 5px;
-      font-size: 16px;
+
+    .container {
+      max-width: 400px;
+      margin: auto;
+      margin-top: 50px;
     }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      margin: 10px 0;
+    }
+
+    input {
+      width: 80px;
+      padding: 8px;
+    }
+
     button {
       background: green;
       color: white;
       border: none;
+      padding: 8px;
       cursor: pointer;
     }
   </style>
@@ -26,30 +40,50 @@
 
 <h1>Salg Tracker</h1>
 
-<input type="text" id="navn" placeholder="Navn">
-<input type="number" id="salg" placeholder="Antal salg">
-
-<br>
-
-<button onclick="sendData()">Send</button>
+<div class="container" id="agents"></div>
 
 <p id="status"></p>
 
 <script>
 const scriptURL = "PASTE_DIT_APPS_SCRIPT_LINK_HER";
 
-function sendData() {
-  const navn = document.getElementById("navn").value;
-  const salg = document.getElementById("salg").value;
+// 🔥 DINE AGENTER HER
+const agents = ["Nick", "Oscar", "Onur", "Hjalte", "Mads", "Victor"];
+
+const container = document.getElementById("agents");
+
+// Lav UI
+agents.forEach(name => {
+  const div = document.createElement("div");
+  div.className = "row";
+
+  div.innerHTML = `
+    <span>${name}</span>
+    <input type="number" id="input-${name}" placeholder="0">
+    <button onclick="sendData('${name}')">Send</button>
+  `;
+
+  container.appendChild(div);
+});
+
+function sendData(name) {
+  const input = document.getElementById("input-" + name);
+  const salg = input.value;
+
+  if (!salg) {
+    document.getElementById("status").innerText = "⚠️ Indtast antal";
+    return;
+  }
 
   fetch(scriptURL, {
     method: "POST",
-    body: JSON.stringify({ navn, salg })
+    body: JSON.stringify({ navn: name, salg })
   })
-  .then(res => {
-    document.getElementById("status").innerText = "✅ Gemt!";
+  .then(() => {
+    document.getElementById("status").innerText = `✅ ${name} gemt!`;
+    input.value = "";
   })
-  .catch(err => {
+  .catch(() => {
     document.getElementById("status").innerText = "❌ Fejl!";
   });
 }
