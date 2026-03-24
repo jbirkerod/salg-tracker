@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tele-Bingo</title>
+  <style>
+    :root {
+      --blue-dark: #06245f;
+      --blue-mid: #0b3d91;
+      --gold: #f4c000;
+      --gold-deep: #d98c00;
+      --cell-border: #d6d6d6;
+      --ink: #111;
+      --panel: #ffffff;
+      --panel-soft: rgba(255,255,255,0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: white;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255,255,255,0.18) 0 1px, transparent 2px) 0 0/34px 34px,
+        radial-gradient(circle at 78% 30%, rgba(255,255,255,0.14) 0 1px, transparent 2px) 0 0/46px 46px,
+        radial-gradient(circle at 40% 75%, rgba(255,255,255,0.12) 0 1px, transparent 2px) 0 0/52px 52px,
+        linear-gradient(180deg, #00133e 0%, #082b71 46%, #031948 100%);
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .frame {
+      width: min(920px, 100%);
+      border: 5px solid #f7f1d0;
+      border-radius: 6px;
+      padding: 14px 14px 16px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+      background:
+        radial-gradient(circle at 50% 10%, rgba(255,215,0,0.5), rgba(255,215,0,0) 20%),
+        radial-gradient(circle at 50% 18%, rgba(255,220,70,0.7) 0, rgba(255,215,0,0.2) 12%, rgba(255,215,0,0) 28%),
+        linear-gradient(180deg, rgba(4,34,92,0.85), rgba(4,34,92,0.9));
+    }
+
+    .header {
+      position: relative;
+      padding-top: 8px;
+      margin-bottom: 14px;
+    }
+
+    .burst {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 150px;
+      background:
+        conic-gradient(from 0deg at 50% 70%, rgba(255,205,0,0.0) 0deg 7deg, rgba(255,220,70,0.95) 7deg 10deg, rgba(255,205,0,0.0) 10deg 17deg, rgba(255,220,70,0.95) 17deg 20deg, rgba(255,205,0,0.0) 20deg 27deg, rgba(255,220,70,0.95) 27deg 30deg, rgba(255,205,0,0.0) 30deg 37deg, rgba(255,220,70,0.95) 37deg 40deg, rgba(255,205,0,0.0) 40deg 47deg, rgba(255,220,70,0.95) 47deg 50deg, rgba(255,205,0,0.0) 50deg 57deg, rgba(255,220,70,0.95) 57deg 60deg, rgba(255,205,0,0.0) 60deg 67deg, rgba(255,220,70,0.95) 67deg 70deg, rgba(255,205,0,0.0) 70deg 77deg, rgba(255,220,70,0.95) 77deg 80deg, rgba(255,205,0,0.0) 80deg 87deg, rgba(255,220,70,0.95) 87deg 90deg, rgba(255,205,0,0.0) 90deg 97deg, rgba(255,220,70,0.95) 97deg 100deg, rgba(255,205,0,0.0) 100deg 107deg, rgba(255,220,70,0.95) 107deg 110deg, rgba(255,205,0,0.0) 110deg 117deg, rgba(255,220,70,0.95) 117deg 120deg, rgba(255,205,0,0.0) 120deg 360deg);
+      filter: blur(0.3px);
+      pointer-events: none;
+    }
+
+    .balls {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      gap: clamp(18px, 6vw, 42px);
+      align-items: center;
+      margin-bottom: -4px;
+    }
+
+    .ball {
+      width: clamp(68px, 10vw, 92px);
+      height: clamp(68px, 10vw, 92px);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.35);
+      border: 3px solid rgba(255,255,255,0.35);
+      box-shadow: inset 0 -10px 18px rgba(0,0,0,0.25), inset 10px 12px 18px rgba(255,255,255,0.2), 0 6px 16px rgba(0,0,0,0.3);
+    }
+
+    .ball span {
+      font-size: clamp(1.8rem, 4vw, 2.5rem);
+      line-height: 1;
+    }
+
+    .ball.red { background: radial-gradient(circle at 32% 28%, #ffb784, #ff5d00 38%, #b30000 78%); }
+    .ball.orange { background: radial-gradient(circle at 32% 28%, #ffe29a, #ffae00 42%, #a75000 78%); }
+    .ball.blue { background: radial-gradient(circle at 32% 28%, #b8f3ff, #4ea9ff 42%, #0e4d88 78%); }
+
+    .title-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      margin-top: -10px;
+    }
+
+    .title-plate {
+      background: linear-gradient(180deg, #0c3f9d 0%, #05296d 100%);
+      border: 5px solid var(--gold);
+      border-radius: 8px;
+      padding: 10px 22px 8px;
+      min-width: min(640px, 95%);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.25);
+      text-align: center;
+    }
+
+    .title-plate h1 {
+      margin: 0;
+      color: #ffd447;
+      font-size: clamp(2.2rem, 7vw, 4.6rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-shadow:
+        -2px -2px 0 #082a67,
+         2px -2px 0 #082a67,
+        -2px  2px 0 #082a67,
+         2px  2px 0 #082a67,
+         0 5px 0 rgba(0,0,0,0.25);
+    }
+
+    .board {
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(245,245,245,0.98));
+      border: 5px solid var(--gold);
+      border-radius: 8px;
+      padding: 10px;
+      position: relative;
+      z-index: 2;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      background: transparent;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid rgba(11,61,145,0.12);
+    }
+
+    .cell {
+      position: relative;
+      border: 1px solid rgba(11,61,145,0.12);
+      border-radius: 8px;
+      background: linear-gradient(180deg, #ffffff 0%, #f9f9f9 100%);
+      color: var(--ink);
+      aspect-ratio: 1 / 0.82;
+      font-size: clamp(1rem, 2.4vw, 1.55rem);
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease, border-color 0.2s ease;
+      overflow: hidden;
+      isolation: isolate;
+      box-shadow: 0 2px 0 rgba(255,255,255,0.8) inset;
+    }
+
+    .cell::before {
+      content: '';
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(120deg, transparent 20%, rgba(255,255,255,0.9) 50%, transparent 80%);
+      transform: translateX(-120%) rotate(8deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cell:hover {
+      transform: translateY(-3px) scale(1.03);
+      background: linear-gradient(180deg, #fff9de 0%, #ffe98d 100%);
+      border-color: rgba(240,180,0,0.45);
+      z-index: 1;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.14);
+      filter: brightness(1.02);
+    }
+
+    .cell:hover::before {
+      opacity: 1;
+      animation: shine 0.65s ease;
+    }
+
+    .cell.opened {
+      background: linear-gradient(180deg, #fff1b1 0%, #ffd566 100%);
+      font-weight: 700;
+      border-color: rgba(220,150,0,0.45);
+      box-shadow: inset 0 0 0 2px rgba(220,150,0,0.22), 0 6px 14px rgba(0,0,0,0.08);
+    }
+
+    .cell.opened::after {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.6);
+      pointer-events: none;
+    }
+
+    .cell.reveal {
+      animation: popCell 0.45s ease, cellGlow 0.9s ease;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .toolbar button {
+      background: linear-gradient(180deg, #ffd84a, #f0b400);
+      color: #1d2b5a;
+      font-weight: 800;
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 16px;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+    }
+
+    .toolbar button:hover { filter: brightness(1.03); }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(1, 12, 34, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 999;
+      backdrop-filter: blur(3px);
+    }
+
+    .modal.show { display: flex; }
+
+    .modal-card {
+      width: min(520px, 100%);
+      background: linear-gradient(180deg, #0f3f9e 0%, #072867 100%);
+      color: white;
+      border: 4px solid var(--gold);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+      transform: scale(0.86) translateY(22px);
+      opacity: 0;
+    }
+
+    .modal.show .modal-card {
+      animation: modalIn 0.35s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+
+    .modal-head {
+      background: linear-gradient(180deg, #ffd84a, #efa900);
+      color: #13285e;
+      padding: 16px 20px;
+      font-weight: 900;
+      font-size: 1.4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .close {
+      background: rgba(255,255,255,0.35);
+      border: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      font-size: 1.3rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #13285e;
+    }
+
+    .modal-body {
+      padding: 24px 20px 26px;
+    }
+
+    .prize-label {
+      font-size: 0.95rem;
+      opacity: 0.9;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .prize-text {
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      font-weight: 800;
+      line-height: 1.25;
+      color: #ffd447;
+    }
+
+    .extra-text {
+      margin-top: 12px;
+      font-size: 1.1rem;
+      color: #ffffff;
+      background: rgba(255,255,255,0.1);
+      padding: 12px 14px;
+      border-radius: 12px;
+    }
+
+
+    .prize-burst {
+      position: relative;
+      margin: 0 auto 18px;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 35% 30%, #fff4aa, #ffcb33 45%, #e59600 85%);
+      color: #12306d;
+      font-size: 2.6rem;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.28), inset 0 6px 14px rgba(255,255,255,0.45);
+      animation: pulseBurst 1.2s ease infinite;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .prize-burst.empty {
+      background: radial-gradient(circle at 35% 30%, #ffffff, #d8d8d8 45%, #8b8b8b 88%);
+      color: #222;
+      animation: wobbleEmoji 1s ease infinite;
+    }
+
+    .prize-burst::before,
+    .prize-burst::after {
+      content: '';
+      position: absolute;
+      inset: -18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,216,74,0.45);
+      animation: ripple 1.6s linear infinite;
+    }
+
+    .prize-burst::after {
+      animation-delay: 0.8s;
+    }
+
+    .confetti {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .confetti span {
+      position: absolute;
+      top: -16px;
+      width: 10px;
+      height: 18px;
+      border-radius: 3px;
+      opacity: 0;
+      animation: confettiFall 1.2s ease-in forwards;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.86) translateY(22px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes popCell {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shine {
+      0% { transform: translateX(-120%) rotate(8deg); }
+      100% { transform: translateX(120%) rotate(8deg); }
+    }
+
+    @keyframes pulseBurst {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    @keyframes ripple {
+      0% { transform: scale(0.9); opacity: 0.7; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg) scale(0.8); opacity: 1; }
+      100% { transform: translateY(300px) rotate(540deg) scale(1.1); opacity: 0; }
+    }
+
+    @keyframes cellGlow {
+      0% { box-shadow: 0 0 0 rgba(255,212,71,0); }
+      45% { box-shadow: 0 0 0 6px rgba(255,212,71,0.28), 0 0 24px rgba(255,212,71,0.38); }
+      100% { box-shadow: inset 0 0 0 2px rgba(220,150,0,0.22), 0 6px 14px rgba(0,0,0,0.08); }
+    }
+
+    @keyframes wobbleEmoji {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-10deg) scale(1.06); }
+      50% { transform: rotate(8deg) scale(0.98); }
+      75% { transform: rotate(-6deg) scale(1.04); }
+    }
+
+    @keyframes floatSpark {
+      0% { transform: translateY(12px) scale(0.6); opacity: 0; }
+      15% { opacity: 1; }
+      100% { transform: translateY(-140px) scale(1.25); opacity: 0; }
+    }
+
+    .footer-note {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      opacity: 0.8;
+      text-align: center;
+    }
+
+    .credits {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: rgba(255,255,255,0.92);
+      letter-spacing: 0.2px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    }
+
+    .sparkles {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .sparkles span {
+      position: absolute;
+      bottom: 16px;
+      font-size: 1.2rem;
+      opacity: 0;
+      animation: floatSpark 1.4s ease-out forwards;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.18));
+    }
+
+    @media (max-width: 600px) {
+      .frame { padding: 10px; }
+      .board { padding: 6px; }
+      .title-plate { padding-inline: 12px; }
+      .grid { gap: 2px; padding: 2px; }
+      .cell { border-radius: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="header">
+      <div class="burst"></div>
+      <div class="balls">
+        <div class="ball red"><span>1</span></div>
+        <div class="ball orange"><span>20</span></div>
+        <div class="ball blue"><span>100</span></div>
+      </div>
+      <div class="title-wrap">
+        <div class="title-plate">
+          <h1>Tele-Bingo</h1>
+        </div>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="grid" id="grid"></div>
+      <div class="toolbar">
+        <button id="resetBtn" type="button">Nulstil markeringer</button>
+      </div>
+    </div>
+    <div class="credits">Udviklet af Jesper Birkerod Andersen</div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <div class="confetti" id="confetti"></div>
+      <div class="modal-head">
+        <span id="modalTitle">Felt 1</span>
+        <button class="close" id="closeBtn" type="button" aria-label="Luk">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="prize-burst" id="prizeBurst">🎁</div>
+        <div class="sparkles" id="sparkles"></div>
+        <div class="prize-label">Du har vundet</div>
+        <div class="prize-text" id="prizeText"></div>
+        <div class="extra-text" id="extraText" style="display:none;"></div>
+        <div class="footer-note">Klik på et andet felt for at vise næste præmie.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const prizeData = {"1": {"prize": 100, "extra": 5000}, "2": {"prize": 200}, "3": {"prize": "10 Sprælle mænd"}, "4": {"prize": "1 times tidligere fri på en valgfri dag"}, "5": {"prize": 100}, "6": {}, "7": {"prize": 500}, "8": {"prize": "Hent kaffe til chefen"}, "9": {}, "10": {"prize": 100}, "11": {}, "12": {"prize": "1 times tidligere fri på en valgfri dag"}, "13": {"prize": 200}, "14": {}, "15": {"prize": "10 armbøjninger"}, "16": {"prize": 100}, "17": {"prize": 100}, "18": {}, "19": {}, "20": {"prize": 100}, "21": {}, "22": {"prize": 100}, "23": {}, "24": {}, "25": {"prize": 100}, "26": {}, "27": {}, "28": {"prize": 200}, "29": {}, "30": {"prize": 1000}, "31": {}, "32": {"prize": "10 armbøjninger"}, "33": {"prize": 100}, "34": {}, "35": {}, "36": {}, "37": {"prize": 200}, "38": {}, "39": {}, "40": {"prize": 200}, "41": {}, "42": {"prize": "1 times tidligere fri på en valgfri dag"}, "43": {}, "44": {"prize": 100}, "45": {}, "46": {}, "47": {"prize": 100}, "48": {}, "49": {}, "50": {"prize": 200}, "51": {}, "52": {}, "53": {}, "54": {"prize": 100}, "55": {}, "56": {}, "57": {"prize": "1 times tidligere fri på en valgfri dag"}, "58": {}, "59": {}, "60": {"prize": 100}, "61": {}, "62": {}, "63": {}, "64": {}, "65": {"prize": 100}, "66": {}, "67": {}, "68": {}, "69": {"prize": 500}, "70": {}, "71": {"prize": "10 armbøjninger"}, "72": {}, "73": {"prize": 100}, "74": {}, "75": {}, "76": {}, "77": {"prize": "Hent kaffe til chefen"}, "78": {}, "79": {}, "80": {"prize": "10 armbøjninger"}, "81": {}, "82": {}, "83": {}, "84": {}, "85": {"prize": 200}, "86": {}, "87": {}, "88": {}, "89": {"prize": "1 times tidligere fri på en valgfri dag"}, "90": {}, "91": {}, "92": {}, "93": {"prize": "Hent vand til chefen"}, "94": {}, "95": {}, "96": {}, "97": {"prize": "1 times tidligere fri på en valgfri dag"}, "98": {"prize": "Du skal rydde alles bord op efter arbejde"}, "99": {"prize": 100}, "100": {"prize": "Du skal rappe for holdet - 1,5 min. til næste brief"}};
+    const grid = document.getElementById('grid');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const prizeText = document.getElementById('prizeText');
+    const extraText = document.getElementById('extraText');
+    const closeBtn = document.getElementById('closeBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const confetti = document.getElementById('confetti');
+    const prizeBurst = document.getElementById('prizeBurst');
+    const sparkles = document.getElementById('sparkles');
+    const storageKey = 'telebingo-opened-cells';
+
+    const opened = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
+
+    function formatPrize(value) {
+      if (value === undefined || value === null || value === '') return 'Ingen præmie';
+      if (typeof value === 'number') return value.toLocaleString('da-DK') + ' kr.';
+      return String(value);
+    }
+
+    function saveOpened() {
+      localStorage.setItem(storageKey, JSON.stringify([...opened]));
+    }
+
+    function launchConfetti(isWinningPrize) {
+      confetti.innerHTML = '';
+      const pieces = isWinningPrize ? 26 : 10;
+      for (let i = 0; i < pieces; i++) {
+        const piece = document.createElement('span');
+        piece.style.left = (Math.random() * 100) + '%';
+        piece.style.background = isWinningPrize
+          ? ['#ffd84a', '#ff7a00', '#ffffff', '#77c8ff'][i % 4]
+          : ['#bdbdbd', '#8a8a8a', '#ececec', '#6c6c6c'][i % 4];
+        piece.style.animationDelay = (Math.random() * 0.35) + 's';
+        piece.style.animationDuration = (0.95 + Math.random() * 0.7) + 's';
+        confetti.appendChild(piece);
+      }
+    }
+
+    function launchSparkles(isWinningPrize) {
+      sparkles.innerHTML = '';
+      const icons = isWinningPrize ? ['✨', '⭐', '💫', '🎉'] : ['💩', '🤎', '☁️'];
+      const amount = isWinningPrize ? 8 : 5;
+      for (let i = 0; i < amount; i++) {
+        const sparkle = document.createElement('span');
+        sparkle.textContent = icons[i % icons.length];
+        sparkle.style.left = (12 + Math.random() * 76) + '%';
+        sparkle.style.animationDelay = (Math.random() * 0.25) + 's';
+        sparkle.style.animationDuration = (1 + Math.random() * 0.7) + 's';
+        sparkles.appendChild(sparkle);
+      }
+    }
+
+    function openPrize(number, button) {
+      const entry = prizeData[number] || {};
+      const hasPrize = entry.prize !== undefined && entry.prize !== null && entry.prize !== '';
+      modalTitle.textContent = 'Felt ' + number;
+      prizeText.textContent = formatPrize(entry.prize);
+      prizeBurst.textContent = hasPrize ? '🎁' : '💩';
+      prizeBurst.classList.toggle('empty', !hasPrize);
+
+      if (entry.extra !== undefined && entry.extra !== null && entry.extra !== '') {
+        extraText.style.display = 'block';
+        extraText.textContent = 'Ekstra: ' + formatPrize(entry.extra);
+      } else {
+        extraText.style.display = 'none';
+        extraText.textContent = '';
+      }
+
+      opened.add(number);
+      button.classList.add('opened');
+      button.classList.remove('reveal');
+      void button.offsetWidth;
+      button.classList.add('reveal');
+      saveOpened();
+      launchConfetti(hasPrize);
+      launchSparkles(hasPrize);
+      modal.classList.remove('show');
+      void modal.offsetWidth;
+      modal.classList.add('show');
+    }
+
+    for (let i = 1; i <= 100; i++) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'cell';
+      button.textContent = i;
+      button.setAttribute('aria-label', 'Åbn felt ' + i);
+
+      if (opened.has(i)) {
+        button.classList.add('opened');
+      }
+
+      button.addEventListener('click', () => openPrize(i, button));
+      grid.appendChild(button);
+    }
+
+    closeBtn.addEventListener('click', () => modal.classList.remove('show'));
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) modal.classList.remove('show');
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') modal.classList.remove('show');
+    });
+
+    resetBtn.addEventListener('click', () => {
+      opened.clear();
+      saveOpened();
+      document.querySelectorAll('.cell').forEach(cell => cell.classList.remove('opened'));
+    });
+  </script>
+</body>
+</html>
